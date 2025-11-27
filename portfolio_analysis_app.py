@@ -191,28 +191,30 @@ def main():
         st.error("No valid data found in any of the uploaded files.")
         return
     
+    # --- This is the ONLY call to st.sidebar.multiselect for company selection ---
     selected_companies = st.sidebar.multiselect(
         "Select Companies", 
         available_companies, 
         default=[],
         key="portfolio_analysis_company_selection"
     )
+    # --------------------------------------------------------------------------
     
     if len(selected_companies) < 2:
         st.warning("Please select at least 2 companies for portfolio analysis.")
         return
     
-    # Prepare returns data
+    # Prepare returns data and run analysis
     try:
         # Debug: Print selected companies
-        st.write("Selected Companies:", selected_companies)
+        # st.write("Selected Companies:", selected_companies)
         
         # Prepare data for selected companies
         selected_data = pd.concat([processed_data[ticker] for ticker in selected_companies], axis=1)
         
         # Debug: Print selected data info
-        st.write("Selected Data Shape:", selected_data.shape)
-        st.write("Selected Data Columns:", list(selected_data.columns))
+        # st.write("Selected Data Shape:", selected_data.shape)
+        # st.write("Selected Data Columns:", list(selected_data.columns))
         
         # Additional check to ensure numeric data
         for col in selected_data.columns:
@@ -222,14 +224,14 @@ def main():
         selected_data.dropna(inplace=True)
         
         # Debug: Print data after cleaning
-        st.write("Cleaned Data Shape:", selected_data.shape)
+        # st.write("Cleaned Data Shape:", selected_data.shape)
         
         # Calculate returns
         returns = selected_data.pct_change().dropna()
         
         # Debug: Print returns info
-        st.write("Returns Shape:", returns.shape)
-        st.write("Returns Columns:", list(returns.columns))
+        # st.write("Returns Shape:", returns.shape)
+        # st.write("Returns Columns:", list(returns.columns))
         
         # Ensure returns are valid
         if returns.empty:
@@ -251,23 +253,43 @@ def main():
         
         with col1:
             st.subheader("🏆 Best Sharpe Ratio Portfolio")
-            st.markdown(f"**Return:** {results["best_sharpe_portfolio"]["return"]:.2%}")
-            st.markdown(f"**Risk:** {results["best_sharpe_portfolio"]["risk"]:.2%}")
-            st.markdown(f"**Sharpe Ratio:** {results["best_sharpe_portfolio"]["sharpe_ratio"]:.2f}")
+            st.markdown(f"**Return:** {results['best_sharpe_portfolio']['return']:.2%}")
+            st.markdown(f"**Risk:** {results['best_sharpe_portfolio']['risk']:.2%}")
+            st.markdown(f"**Sharpe Ratio:** {results['best_sharpe_portfolio']['sharpe_ratio']:.2f}")
             
             st.markdown("**Weights:**")
-            for asset, weight in results["best_sharpe_portfolio"]["weights"].items():
+            for asset, weight in results['best_sharpe_portfolio']['weights'].items():
                 st.markdown(f"- {asset}: {weight:.2%}")
+
+            # Interpretation
+            st.markdown("""
+            <div class="interpretation">
+            🔍 **Interpretation:**
+            - Higher Sharpe Ratio indicates better risk-adjusted return
+            - This portfolio maximizes return per unit of risk
+            - Ideal for investors seeking optimal performance
+            </div>
+            """, unsafe_allow_html=True)
         
         with col2:
             st.subheader("🛡️ Minimum Risk Portfolio")
-            st.markdown(f"**Return:** {results["min_risk_portfolio"]["return"]:.2%}")
-            st.markdown(f"**Risk:** {results["min_risk_portfolio"]["risk"]:.2%}")
-            st.markdown(f"**Sharpe Ratio:** {results["min_risk_portfolio"]["sharpe_ratio"]:.2f}")
+            st.markdown(f"**Return:** {results['min_risk_portfolio']['return']:.2%}")
+            st.markdown(f"**Risk:** {results['min_risk_portfolio']['risk']:.2%}")
+            st.markdown(f"**Sharpe Ratio:** {results['min_risk_portfolio']['sharpe_ratio']:.2f}")
             
             st.markdown("**Weights:**")
-            for asset, weight in results["min_risk_portfolio"]["weights"].items():
+            for asset, weight in results['min_risk_portfolio']['weights'].items():
                 st.markdown(f"- {asset}: {weight:.2%}")
+
+            # Interpretation
+            st.markdown("""
+            <div class="interpretation">
+            🔍 **Interpretation:**
+            - Lowest possible portfolio volatility
+            - Conservative strategy for risk-averse investors
+            - Prioritizes capital preservation
+            </div>
+            """, unsafe_allow_html=True)
         
         # Visualizations Section
         st.header("🔍 Asset Performance Analysis")
@@ -363,92 +385,11 @@ def main():
         plt.tight_layout()
         st.pyplot(plt)
         plt.close()
-    
+
     except Exception as e:
         st.error(f"An unexpected error occurred: {e}")
         import traceback
         st.error(traceback.format_exc())
-    
-    selected_companies = st.sidebar.multiselect(
-        "Select Companies", 
-        available_companies, 
-        default=[],
-        key="portfolio_analysis_company_selection"
-    )
-    
-    if len(selected_companies) < 2:
-        st.warning("Please select at least 2 companies for portfolio analysis.")
-        return
-    
-    # Prepare returns data
-    try:
-        selected_data = pd.concat([processed_data[ticker] for ticker in selected_companies], axis=1)
-        
-        # Calculate returns
-        returns = selected_data.pct_change().dropna()
-        
-        # Ensure returns are valid
-        if returns.empty:
-            st.error("Not enough valid data to calculate returns. Please check your data.")
-            return
-        
-        # Perform portfolio optimization
-        results = portfolio_optimization(returns)
-        
-        # Rest of the visualization code remains the same as in the previous implementation
-        
-        # Results Section
-        st.header("📊 Portfolio Analysis Results")
-        
-        # Portfolio Performance Columns
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            st.subheader("🏆 Best Sharpe Ratio Portfolio")
-            st.markdown(f"**Return:** {results['best_sharpe_portfolio']['return']:.2%}")
-            st.markdown(f"**Risk:** {results['best_sharpe_portfolio']['risk']:.2%}")
-            st.markdown(f"**Sharpe Ratio:** {results['best_sharpe_portfolio']['sharpe_ratio']:.2f}")
-            
-            st.markdown("**Weights:**")
-            for asset, weight in results['best_sharpe_portfolio']['weights'].items():
-                st.markdown(f"- {asset}: {weight:.2%}")
-            
-            # Interpretation
-            st.markdown("""
-            <div class="interpretation">
-            🔍 **Interpretation:**
-            - Higher Sharpe Ratio indicates better risk-adjusted return
-            - This portfolio maximizes return per unit of risk
-            - Ideal for investors seeking optimal performance
-            </div>
-            """, unsafe_allow_html=True)
-        
-        with col2:
-            st.subheader("🛡️ Minimum Risk Portfolio")
-            st.markdown(f"**Return:** {results['min_risk_portfolio']['return']:.2%}")
-            st.markdown(f"**Risk:** {results['min_risk_portfolio']['risk']:.2%}")
-            st.markdown(f"**Sharpe Ratio:** {results['min_risk_portfolio']['sharpe_ratio']:.2f}")
-            
-            st.markdown("**Weights:**")
-            for asset, weight in results['min_risk_portfolio']['weights'].items():
-                st.markdown(f"- {asset}: {weight:.2%}")
-            
-            # Interpretation
-            st.markdown("""
-            <div class="interpretation">
-            🔍 **Interpretation:**
-            - Lowest possible portfolio volatility
-            - Conservative strategy for risk-averse investors
-            - Prioritizes capital preservation
-            </div>
-            """, unsafe_allow_html=True)
-        
-        # Visualizations continue as before...
-        # (Efficient Frontier, Correlation Matrix, Historical Prices)
-    
-    except Exception as e:
-        st.error(f"Error in data preparation: {e}")
-        return
 
 # Run the app
 if __name__ == "__main__":
